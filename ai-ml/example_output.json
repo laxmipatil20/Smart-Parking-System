@@ -1,0 +1,25 @@
+{
+  "input": [
+    {
+      "timestamp": "2026-11-30 8:00",
+      "slot_id": "S01",
+      "occupied": 0
+    },
+    {
+      "timestamp": "2026-11-30 9:00",
+      "slot_id": "S01",
+      "occupied": 1
+    },
+    {
+      "timestamp": "2026-11-30 10:00",
+      "slot_id": "S01",
+      "occupied": 1
+    }
+  ],
+  "output": {
+    "slot_id": "S01",
+    "predicted_for": "2026-11-30 11:00:00",
+    "occupied_probability": 0.75,
+    "prediction": "occupied"
+  }
+}

@@ -1,0 +1,7 @@
+Data: SIMULATED
+Train rows: 17270
+Test rows: 4320
+Accuracy: 0.785
+Precision: 0.753
+Recall: 0.688
+Baseline accuracy (next hour = this hour): 0.661
