@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartPark — Smart Parking System</title>
+    <meta
+      name="description"
+      content="SmartPark is an intelligent IoT-powered Smart Parking System featuring real-time 4-slot availability, Google Maps navigation, AI demand forecasting, and ESP32 + Firebase architecture."
+    />
+    <meta property="og:title" content="SmartPark — Smart Parking System" />
+    <meta
+      property="og:description"
+      content="Find available parking spaces instantly with intelligent IoT technology, real-time Firebase sync, and AI occupancy predictions."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Fonts: Plus Jakarta Sans (Display), DM Sans (Body), JetBrains Mono (Metrics) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- External CSS Stylesheet -->
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <!-- Google Maps Quota Notice Banner (hidden unless quota limit is reached) -->
+    <div id="gmp-quota-banner" class="quota-banner hidden" role="alert">
+      <span>
+        Google Maps Platform quota reached. If you are the app owner, visit
+        <a
+          href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          maps developer site
+        </a>
+        for instructions to update your account.
+      </span>
+    </div>
+
+    <!-- 1. Navigation Bar -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <!-- Brand Logo -->
+        <a href="#home" class="brand-logo" aria-label="SmartPark Home">
+          <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="25" height="25" rx="7" stroke="url(#brandGrad)" stroke-width="2" />
+            <path d="M10.5 20V8H15.2C17.4 8 18.8 9.2 18.8 11.2C18.8 13.2 17.4 14.4 15.2 14.4H10.5" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="brandGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8" />
+                <stop offset="1" stop-color="#2563EB" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span>SmartPark</span>
+        </a>
+
+        <!-- Navigation Links -->
+        <nav class="nav-links" aria-label="Primary Navigation">
+          <a href="#home" class="nav-link">Home</a>
+          <a href="#about" class="nav-link">About</a>
+          <a href="#dashboard" class="nav-link">Parking Dashboard</a>
+          <a href="#find-parking" class="nav-link">Find Parking</a>
+          <a href="#predictions" class="nav-link">Predictions</a>
+          <a href="#contact" class="nav-link">Contact</a>
+        </nav>
+
+        <!-- Primary Auth Action & Mobile Menu Button -->
+        <div class="header-actions">
+          <button type="button" id="auth-open-btn" class="btn btn-primary btn-sm header-auth-btn">
+            Login / Sign Up
+          </button>
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            id="mobile-menu-toggle"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="mobile-nav-drawer"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <nav class="mobile-nav-drawer hidden" id="mobile-nav-drawer" aria-label="Mobile Navigation">
+        <a href="#home" class="mobile-nav-link">Home</a>
+        <a href="#about" class="mobile-nav-link">About</a>
+        <a href="#dashboard" class="mobile-nav-link">Parking Dashboard</a>
+        <a href="#find-parking" class="mobile-nav-link">Find Parking</a>
+        <a href="#predictions" class="mobile-nav-link">Predictions</a>
+        <a href="#contact" class="mobile-nav-link">Contact</a>
+        <button type="button" id="mobile-auth-btn" class="btn btn-primary btn-sm mobile-auth-trigger">
+          Login / Sign Up
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- 2. Full-Screen Hero Section -->
+      <section id="home" class="hero-section">
+        <div class="hero-bg-grid" aria-hidden="true"></div>
+        <div class="hero-glow hero-glow-left" aria-hidden="true"></div>
+        <div class="hero-glow hero-glow-right" aria-hidden="true"></div>
+
+        <div class="container hero-container">
+          <div class="hero-grid">
+            <div class="hero-content">
+              <p class="hero-kicker">Intelligent Mobility · IoT &amp; Real-Time Telemetry</p>
+              <h1 class="hero-title">SMART PARKING. SMARTER FUTURE.</h1>
+              <p class="hero-subtitle">
+                Find available parking spaces instantly with intelligent IoT technology.
+              </p>
+
+              <div class="hero-cta-group">
+                <a href="#find-parking" class="btn btn-primary btn-lg">
+                  Find Parking
+                </a>
+                <a href="#dashboard" class="btn btn-glass btn-lg">
+                  Explore Dashboard
+                </a>
+              </div>
+
+              <div class="hero-inline-facts">
+                <div class="fact-item">
+                  <span class="fact-label">Live Bays</span>
+                  <strong id="hero-live-avail" class="fact-value tabular-nums">2 / 4 Open</strong>
+                </div>
+                <div class="fact-divider" aria-hidden="true"></div>
+                <div class="fact-item">
+                  <span class="fact-label">Edge Hardware</span>
+                  <strong class="fact-value">ESP32 + Ultrasonic</strong>
+                </div>
+                <div class="fact-divider" aria-hidden="true"></div>
+                <div class="fact-item">
+                  <span class="fact-label">Cloud Sync</span>
+                  <strong class="fact-value">Firebase RTDB Ready</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-visual">
+              <div class="hero-car-frame glass-panel">
+                <img
+                  src="/src/assets/images/hero_futuristic_car_1796381857667.jpg"
+                  alt="Electric sedan parked in a futuristic midnight-blue smart parking bay with cyan overhead lighting"
+                  referrerpolicy="no-referrer"
+                  class="hero-car-img"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                />
+                <div class="image-fallback hidden" aria-hidden="true">
+                  <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"></path>
+                    <rect x="3" y="11" width="18" height="6" rx="2"></rect>
+                    <circle cx="7" cy="17" r="1.5"></circle>
+                    <circle cx="17" cy="17" r="1.5"></circle>
+                  </svg>
+                  <span>SmartPark Automated Bay Visual</span>
+                </div>
+                <div class="hero-image-overlay" aria-hidden="true"></div>
+                <div class="hero-image-caption">
+                  <span>SmartPark Hub Alpha · Zone A</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Overhead Optical &amp; Ultrasonic Array</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Interactive Parking Dashboard -->
+      <section id="dashboard" class="section">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <p class="section-kicker">Live Bay Telemetry · Sample Mode (Firebase Ready)</p>
+              <h2 class="section-title">Parking Dashboard</h2>
+              <p class="section-subtitle">
+                Monitor all four sensor-equipped parking bays in real time. Green denotes an open space; red denotes an occupied bay.
+              </p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" id="sim-toggle-btn" class="btn btn-glass">
+                Start Live Simulation
+              </button>
+              <button type="button" id="reset-slots-btn" class="btn btn-subtle">
+                Reset Spaces
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Summary KPI Cards -->
+          <div class="kpi-grid">
+            <div class="glass-panel kpi-card">
+              <span class="kpi-label">Total Parking Spaces</span>
+              <strong id="kpi-total" class="kpi-value tabular-nums">4</strong>
+              <span class="kpi-meta">Zone A Sensor Array</span>
+            </div>
+            <div class="glass-panel kpi-card">
+              <span class="kpi-label">Available Spaces</span>
+              <strong id="kpi-available" class="kpi-value text-green tabular-nums">2</strong>
+              <span class="kpi-meta">Ready for immediate entry</span>
+            </div>
+            <div class="glass-panel kpi-card">
+              <span class="kpi-label">Occupied Spaces</span>
+              <strong id="kpi-occupied" class="kpi-value text-red tabular-nums">2</strong>
+              <span class="kpi-meta">Vehicle detected &lt; 60 cm</span>
+            </div>
+            <div class="glass-panel kpi-card">
+              <span class="kpi-label">Parking Availability</span>
+              <strong id="kpi-percentage" class="kpi-value text-cyan tabular-nums">50%</strong>
+              <div class="mini-progress-track" aria-hidden="true">
+                <div id="kpi-progress-bar" class="mini-progress-fill" style="width: 50%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar & Sync Status -->
+          <div class="dashboard-toolbar">
+            <div class="segmented-control" id="slot-filter-group" role="tablist" aria-label="Filter parking spaces">
+              <button type="button" class="seg-btn active" data-filter="all">All Spaces (4)</button>
+              <button type="button" class="seg-btn" data-filter="available">Available</button>
+              <button type="button" class="seg-btn" data-filter="occupied">Occupied</button>
+            </div>
+            <p class="sync-note">
+              Data Source: <span id="data-source-label">Sample State (parking/slots)</span> · Updated <span id="last-updated-time" class="mono tabular-nums">--:--:--</span>
+            </p>
+          </div>
+
+          <!-- 4 Interactive Parking Slot Cards -->
+          <div id="slots-grid" class="slots-grid" aria-live="polite">
+            <!-- Dynamically rendered by script.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Parking Location (Find Parking) -->
+      <section id="find-parking" class="section section-deep">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <p class="section-kicker">Interactive Facility Map &amp; Guidance</p>
+              <h2 class="section-title">Find Parking</h2>
+              <p class="section-subtitle">
+                Inspect live bay markers on Google Maps, verify the hub address, or launch turn-by-turn navigation directly to the entrance.
+              </p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" id="center-lot-btn" class="btn btn-glass">
+                Center on Hub
+              </button>
+              <a
+                id="get-directions-link"
+                href="https://www.google.com/maps/dir/?api=1&destination=12.9716,77.5946"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary"
+              >
+                Get Directions
+              </a>
+            </div>
+          </div>
+
+          <div class="location-grid">
+            <!-- Interactive Google Map -->
+            <div class="glass-panel map-wrapper">
+              <div id="google-map" class="google-map-canvas" aria-label="Interactive Google Map of SmartPark Hub"></div>
+              <div id="map-fallback" class="map-fallback hidden">
+                <div class="map-fallback-inner">
+                  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"></path>
+                    <circle cx="12" cy="11" r="2.5"></circle>
+                  </svg>
+                  <h3>Map Tiles Unavailable</h3>
+                  <p id="map-fallback-reason">
+                    Provide a valid VITE_GOOGLE_MAPS_API_KEY in your Vite environment to display interactive Google Map tiles. Use "Get Directions" to open navigation directly.
+                  </p>
+                </div>
+              </div>
+              <div class="map-footer-bar">
+                <span id="geo-status-text">SmartPark Hub Alpha · Click any slot marker to inspect live sensor status</span>
+              </div>
+            </div>
+
+            <!-- Facility Details & Quick Slot Pins -->
+            <aside class="location-sidebar">
+              <div class="glass-panel sidebar-card">
+                <h3>Parking Area Location</h3>
+                <dl class="spec-list">
+                  <div class="spec-row">
+                    <dt>Facility Name</dt>
+                    <dd>SmartPark Hub Alpha — Zone A</dd>
+                  </div>
+                  <div class="spec-row">
+                    <dt>Location Address</dt>
+                    <dd>42 Innovation Boulevard, Tech District, Bengaluru 560001</dd>
+                  </div>
+                  <div class="spec-row">
+                    <dt>GPS Coordinates</dt>
+                    <dd class="mono tabular-nums">12.9716° N, 77.5946° E</dd>
+                  </div>
+                  <div class="spec-row">
+                    <dt>Access Hours</dt>
+                    <dd>24/7 Automated RFID Gate</dd>
+                  </div>
+                </dl>
+                <div class="sidebar-action-row">
+                  <button type="button" id="locate-me-btn" class="btn btn-glass btn-full">
+                    Center on My Current Location
+                  </button>
+                </div>
+              </div>
+
+              <div class="glass-panel sidebar-card">
+                <h3>Bay Pin Selector</h3>
+                <div id="map-slot-buttons" class="map-slot-grid">
+                  <!-- Populated dynamically by script.js -->
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. AI Parking Prediction -->
+      <section id="predictions" class="section">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <p class="section-kicker">Predictive Occupancy Intelligence · Demo Model</p>
+              <h2 class="section-title">AI Parking Prediction</h2>
+              <p class="section-subtitle">
+                Forecasted parking demand, estimated availability, and peak congestion hours powered by historical slot telemetry.
+              </p>
+            </div>
+            <div class="segmented-control" id="day-type-group" aria-label="Select forecast day type">
+              <button type="button" class="seg-btn active" data-day="weekday">Weekday</button>
+              <button type="button" class="seg-btn" data-day="weekend">Weekend</button>
+            </div>
+          </div>
+
+          <div class="demo-banner" role="note">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <p>
+              <strong>Sample / Demo Prediction Data:</strong> Metrics below simulate an AI/ML time-series occupancy model until live historical training data from Firebase is connected.
+            </p>
+          </div>
+
+          <!-- Prediction Metrics Row -->
+          <div class="prediction-kpi-grid">
+            <div class="glass-panel pred-kpi">
+              <span class="kpi-label">Predicted Available Spaces</span>
+              <strong id="pred-available-spaces" class="kpi-value text-cyan tabular-nums">1 of 4</strong>
+            </div>
+            <div class="glass-panel pred-kpi">
+              <span class="kpi-label">Expected Parking Demand</span>
+              <strong id="pred-demand-level" class="kpi-value tabular-nums">High</strong>
+            </div>
+            <div class="glass-panel pred-kpi">
+              <span class="kpi-label">Estimated Availability</span>
+              <strong id="pred-availability-pct" class="kpi-value text-green tabular-nums">25%</strong>
+            </div>
+            <div class="glass-panel pred-kpi">
+              <span class="kpi-label">Peak Parking Hours</span>
+              <strong id="pred-peak-hours" class="kpi-value mono tabular-nums">08:30 – 11:00</strong>
+            </div>
+          </div>
+
+          <!-- Interactive Charts & Time Selector -->
+          <div class="prediction-charts-grid">
+            <!-- Left: Time Horizon Selector + Hourly Availability Bars -->
+            <div class="glass-panel chart-card">
+              <div class="chart-card-header">
+                <div>
+                  <h3>Arrival Window Forecast</h3>
+                  <p class="chart-sub">Select a time block to inspect predicted bay availability</p>
+                </div>
+                <span class="chart-unit">Sample Model Output</span>
+              </div>
+
+              <div class="window-selector" id="time-window-group">
+                <button type="button" class="window-btn active" data-window="morning">08:00 – 11:00</button>
+                <button type="button" class="window-btn" data-window="midday">11:00 – 14:00</button>
+                <button type="button" class="window-btn" data-window="afternoon">14:00 – 17:00</button>
+                <button type="button" class="window-btn" data-window="evening">17:00 – 20:00</button>
+              </div>
+
+              <div id="prediction-bar-chart" class="bar-chart" aria-label="Predicted available spaces per time block">
+                <!-- Populated by script.js -->
+              </div>
+
+              <p id="pred-insight" class="pred-insight">
+                Morning commuter rush creates peak bay utilization. Arriving before 08:30 improves bay selection.
+              </p>
+            </div>
+
+            <!-- Right: SVG Demand Curve Visualization -->
+            <div class="glass-panel chart-card">
+              <div class="chart-card-header">
+                <div>
+                  <h3>24-Hour Occupancy Demand Curve</h3>
+                  <p class="chart-sub">Estimated lot saturation (%) across operating hours</p>
+                </div>
+                <span id="curve-day-label" class="chart-unit">Weekday Profile</span>
+              </div>
+
+              <div id="demand-svg-container" class="demand-svg-wrap" aria-label="Occupancy demand line chart">
+                <!-- SVG curve rendered dynamically by script.js -->
+              </div>
+
+              <div class="curve-legend">
+                <span>06:00 Opening</span>
+                <span>12:00 Midday</span>
+                <span>18:00 Evening</span>
+                <span>22:00 Closing</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. How It Works (4-Step Pipeline) -->
+      <section id="how-it-works" class="section section-deep">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <p class="section-kicker">End-to-End IoT Telemetry Pipeline</p>
+              <h2 class="section-title">How It Works</h2>
+              <p class="section-subtitle">
+                From physical vehicle sensing in the bay to instant cloud synchronization on your screen in four streamlined stages.
+              </p>
+            </div>
+          </div>
+
+          <div class="steps-grid">
+            <article class="glass-panel step-card">
+              <div class="step-top">
+                <span class="step-num mono">01</span>
+                <svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M2 12a10 10 0 0 1 20 0"></path>
+                  <path d="M5 12a7 7 0 0 1 14 0"></path>
+                  <path d="M8.5 12a3.5 3.5 0 0 1 7 0"></path>
+                  <circle cx="12" cy="15" r="1.5"></circle>
+                </svg>
+              </div>
+              <h3>Vehicle Detection</h3>
+              <p>Ultrasonic sensors mounted above or at the front of each bay measure distance continuously to detect parked vehicles.</p>
+            </article>
+
+            <article class="glass-panel step-card">
+              <div class="step-top">
+                <span class="step-num mono">02</span>
+                <svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                  <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path>
+                </svg>
+              </div>
+              <h3>ESP32 Controller</h3>
+              <p>The ESP32 microcontroller reads sensor pulses, determines occupancy thresholds, and prepares lightweight JSON updates over Wi-Fi.</p>
+            </article>
+
+            <article class="glass-panel step-card">
+              <div class="step-top">
+                <span class="step-num mono">03</span>
+                <svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
+                  <path d="M4 5v7c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
+                  <path d="M4 12v7c0 1.66 3.58 3 8 3s8-1.34 8-3v-7"></path>
+                </svg>
+              </div>
+              <h3>Firebase Database</h3>
+              <p>Firebase Realtime Database stores live slot states under <code>parking/slots/</code> and pushes instant change events to connected clients.</p>
+            </article>
+
+            <article class="glass-panel step-card">
+              <div class="step-top">
+                <span class="step-num mono">04</span>
+                <svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="14" rx="2"></rect>
+                  <path d="M8 20h8M12 18v2"></path>
+                </svg>
+              </div>
+              <h3>Website Dashboard</h3>
+              <p>The SmartPark web interface updates slot cards, recalculates availability metrics, and refreshes Google Map pins automatically.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. About Our Project -->
+      <section id="about" class="section">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <p class="section-kicker">Architecture &amp; Core Technologies</p>
+              <h2 class="section-title">About Our Project</h2>
+              <p class="section-subtitle">
+                Engineered to reduce urban cruising time, cut idle fuel waste, and deliver commercial-grade parking visibility.
+              </p>
+            </div>
+          </div>
+
+          <div class="about-grid">
+            <div class="about-narrative glass-panel">
+              <h3>Smart Parking System Overview</h3>
+              <p>
+                Urban drivers spend significant time circling parking facilities searching for open spaces, causing avoidable gate congestion and excess emissions. SmartPark combines low-power embedded sensors with cloud synchronization and predictive analytics to guide drivers directly to open bays.
+              </p>
+
+              <div class="tech-list">
+                <div class="tech-item">
+                  <h4>Internet of Things (IoT)</h4>
+                  <p>Connects physical parking bays to a unified digital control plane for continuous remote visibility.</p>
+                </div>
+                <div class="tech-item">
+                  <h4>ESP32 Microcontroller</h4>
+                  <p>Dual-core Wi-Fi SoC handles real-time sensor polling, edge threshold filtering, and HTTPS/TLS cloud requests.</p>
+                </div>
+                <div class="tech-item">
+                  <h4>Ultrasonic Sensors (HC-SR04)</h4>
+                  <p>High-precision acoustic ranging detects vehicle arrival and departure reliably regardless of ambient lighting.</p>
+                </div>
+                <div class="tech-item">
+                  <h4>Firebase Realtime Database</h4>
+                  <p>Low-latency NoSQL JSON tree (<code>parking/slots/slot1–slot4</code>) broadcasts state changes within milliseconds.</p>
+                </div>
+                <div class="tech-item">
+                  <h4>Artificial Intelligence &amp; Machine Learning</h4>
+                  <p>Time-series occupancy modeling forecasts peak demand windows and estimates open-slot probability before arrival.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="about-hardware glass-panel">
+              <div class="hardware-media-box">
+                <img
+                  src="/src/assets/images/esp32_dark_hardware_1796381857763.jpg"
+                  alt="ESP32 microcontroller board wired to HC-SR04 ultrasonic sensor on a dark studio surface"
+                  referrerpolicy="no-referrer"
+                  class="hardware-img"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                />
+                <div class="image-fallback hidden" aria-hidden="true">
+                  <span>ESP32 + HC-SR04 Hardware Node</span>
+                </div>
+              </div>
+
+              <div class="hardware-details">
+                <h3>Firebase Schema Ready</h3>
+                <p>
+                  The dashboard mirrors the target Realtime Database schema so ESP32 firmware updates map directly to UI states:
+                </p>
+                <pre class="schema-block"><code>parking/
+  slots/
+    slot1: { occupied: false }
+    slot2: { occupied: true }
+    slot3: { occupied: false }
+    slot4: { occupied: true }</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Contact Section -->
+      <section id="contact" class="section section-deep">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <p class="section-kicker">Project Team &amp; Inquiries</p>
+              <h2 class="section-title">Contact Us</h2>
+              <p class="section-subtitle">
+                Connect with the engineering team behind SmartPark for demonstrations, hardware specifications, or system feedback.
+              </p>
+            </div>
+          </div>
+
+          <div class="contact-grid">
+            <!-- Left: Team Info -->
+            <div class="contact-left">
+              <div class="glass-panel info-card">
+                <h3>Project Team Information</h3>
+                <div class="team-list">
+                  <div class="team-row">
+                    <div class="team-avatar" aria-hidden="true">AR</div>
+                    <div>
+                      <h4>Aarav Rao</h4>
+                      <p>Embedded Systems &amp; ESP32 Firmware</p>
+                    </div>
+                  </div>
+                  <div class="team-row">
+                    <div class="team-avatar" aria-hidden="true">NP</div>
+                    <div>
+                      <h4>Neha Patel</h4>
+                      <p>Frontend Architecture &amp; Automotive UI</p>
+                    </div>
+                  </div>
+                  <div class="team-row">
+                    <div class="team-avatar" aria-hidden="true">KS</div>
+                    <div>
+                      <h4>Karthik Sharma</h4>
+                      <p>Firebase RTDB &amp; Google Maps API</p>
+                    </div>
+                  </div>
+                  <div class="team-row">
+                    <div class="team-avatar" aria-hidden="true">DM</div>
+                    <div>
+                      <h4>Divya Menon</h4>
+                      <p>AI/ML Occupancy Forecasting</p>
+                    </div>
+                  </div>
+                </div>
+
+                <dl class="spec-list contact-meta">
+                  <div class="spec-row">
+                    <dt>Lab Address</dt>
+                    <dd>IoT &amp; Embedded Innovation Lab, Block C</dd>
+                  </div>
+                  <div class="spec-row">
+                    <dt>Team Email</dt>
+                    <dd><a href="mailto:hello@smartpark-iot.example" class="cyan-link">hello@smartpark-iot.example</a></dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <!-- Right: Contact Form -->
+            <div class="glass-panel form-card">
+              <h3>Send a Message</h3>
+              <form id="contact-form" novalidate>
+                <div class="form-group">
+                  <label for="contact-name">Your Name</label>
+                  <input
+                    type="text"
+                    id="contact-name"
+                    name="name"
+                    placeholder="Enter your name"
+                    required
+                  />
+                  <span class="field-error" id="err-contact-name"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="contact-email">Email Address</label>
+                  <input
+                    type="email"
+                    id="contact-email"
+                    name="email"
+                    placeholder="you@example.com"
+                    required
+                  />
+                  <span class="field-error" id="err-contact-email"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="contact-message">Message</label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows="4"
+                    placeholder="Ask about ESP32 integration, Firebase setup, or live demos..."
+                    required
+                  ></textarea>
+                  <span class="field-error" id="err-contact-message"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                  Submit
+                </button>
+
+                <div id="contact-success" class="form-success hidden" role="status">
+                  Message received. Thank you for reaching out to the SmartPark team.
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 9. Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-col">
+          <a href="#home" class="brand-logo">
+            <svg class="brand-mark" width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="25" height="25" rx="7" stroke="#38BDF8" stroke-width="2" />
+              <path d="M10.5 20V8H15.2C17.4 8 18.8 9.2 18.8 11.2C18.8 13.2 17.4 14.4 15.2 14.4H10.5" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>SmartPark</span>
+          </a>
+          <p class="footer-desc">
+            Intelligent IoT Smart Parking System built with ESP32, Ultrasonic Sensors, Firebase Realtime Database, and AI occupancy forecasting.
+          </p>
+        </div>
+
+        <nav class="footer-nav" aria-label="Footer Quick Links">
+          <a href="#home">Home</a>
+          <a href="#about">About</a>
+          <a href="#dashboard">Parking Dashboard</a>
+          <a href="#find-parking">Find Parking</a>
+          <a href="#predictions">Predictions</a>
+          <a href="#contact">Contact</a>
+        </nav>
+
+        <div class="footer-bottom">
+          <span>&copy; 2026 SmartPark Systems. All rights reserved.</span>
+          <span>Smart Parking System · IoT &amp; Web Engineering Showcase</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Login / Sign Up Modal -->
+    <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="glass-panel modal-card">
+        <div class="modal-header">
+          <h3 id="auth-modal-title">SmartPark Account</h3>
+          <button type="button" id="auth-close-btn" class="modal-close-btn" aria-label="Close modal">
+            &times;
+          </button>
+        </div>
+
+        <div class="segmented-control modal-tabs" id="auth-tab-group">
+          <button type="button" class="seg-btn active" data-auth-mode="login">Login</button>
+          <button type="button" class="seg-btn" data-auth-mode="signup">Sign Up</button>
+        </div>
+
+        <form id="auth-form" novalidate>
+          <div class="form-group hidden" id="auth-name-group">
+            <label for="auth-fullname">Full Name</label>
+            <input type="text" id="auth-fullname" placeholder="Enter your name" />
+          </div>
+
+          <div class="form-group">
+            <label for="auth-email">Email Address</label>
+            <input type="email" id="auth-email" placeholder="driver@smartpark.io" required />
+          </div>
+
+          <div class="form-group">
+            <label for="auth-password">Password</label>
+            <input type="password" id="auth-password" placeholder="Minimum 6 characters" required />
+          </div>
+
+          <p id="auth-error" class="field-error"></p>
+
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">
+            Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- External Vanilla JavaScript -->
+    <script type="module" src="/script.js"></script>
+  </body>
+</html>
