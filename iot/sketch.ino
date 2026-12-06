@@ -104,7 +104,9 @@ void loop() {
   Serial.print("availableCount: ");
   Serial.println(freeCount);
   Serial.println("---");
-
+  
+sendToFirebase(occupied, freeCount);
+  
   lcd.clear();
   lcd.setCursor(0, 0);
   lcd.print("Smart Parking");
