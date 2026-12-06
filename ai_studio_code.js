@@ -14,6 +14,7 @@ const firebaseConfig = {
 
 const firebaseApp = initializeApp(firebaseConfig);
 const database = getDatabase(firebaseApp);
+const auth = getAuth(firebaseApp);
 // ============================================================================
 // SmartPark - Vanilla JavaScript Controller
 // Pure HTML5 / CSS3 / Vanilla JS with Firebase RTDB Schema & Google Maps API
