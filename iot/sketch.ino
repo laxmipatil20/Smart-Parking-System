@@ -5,6 +5,11 @@
 #include <WiFiClientSecure.h>
 
 LiquidCrystal_I2C lcd(0x27, 16, 2);
+const char* ssid = "Wokwi-GUEST";
+const char* password = "";
+const char* firebaseURL =
+"https://smartparking-database-default-rtdb.asia-southeast1.firebasedatabase.app";
+
 
 const int NUM_SLOTS = 4;
 const int trigPins[NUM_SLOTS] = {13, 23, 14, 19};
@@ -26,6 +31,16 @@ long readDistanceCm(int trig, int echo) {
 
 void setup() {
   Serial.begin(115200);
+  WiFi.begin(ssid, password, 6);
+
+Serial.print("Connecting to WiFi");
+
+while (WiFi.status() != WL_CONNECTED) {
+  delay(500);
+  Serial.print(".");
+}
+
+Serial.println("\nWiFi Connected!");
   lcd.init();
   lcd.backlight();
   for (int i = 0; i < NUM_SLOTS; i++) {
