@@ -1,3 +1,20 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBxJR9me5Z3OF9b1Fmc15BI3eTLNKX-lKk",
+  authDomain: "smart-parking-system-f82a1.firebaseapp.com",
+  databaseURL: "https://smart-parking-system-f82a1-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "smart-parking-system-f82a1",
+  storageBucket: "smart-parking-system-f82a1.firebasestorage.app",
+  messagingSenderId: "14737817321",
+  appId: "1:14737817321:web:2e67d8a41a5e8fd95afa78"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const database = getDatabase(firebaseApp);
+const auth = getAuth(firebaseApp);
 // ============================================================================
 // SmartPark - Vanilla JavaScript Controller
 // Pure HTML5 / CSS3 / Vanilla JS with Firebase RTDB Schema & Google Maps API
@@ -29,8 +46,7 @@ window.addEventListener('gmp-quota-exceeded', () => {
 // ============================================================================
 // Paste your Firebase Realtime Database URL below (e.g. "https://your-app-default-rtdb.firebaseio.com")
 // to stream live ESP32 slot updates automatically from /parking/slots.
-const FIREBASE_DATABASE_URL = '';
-
+const FIREBASE_DATABASE_URL = 'https://smart-parking-system-f82a1-default-rtdb.asia-southeast1.firebasedatabase.app';
 // Sample initial data matching the exact Firebase RTDB schema:
 // parking/slots/slot1..slot4 -> { occupied: boolean }
 const DEFAULT_FIREBASE_STATE = {
@@ -373,33 +389,49 @@ function resetSlots() {
 }
 
 // Firebase Realtime Database Listener Preparation
-function connectFirebaseRealtimeDatabase() {
-  if (!FIREBASE_DATABASE_URL) return;
 
+
+async function connectFirebaseRealtimeDatabase() {
   const sourceLabel = document.getElementById('data-source-label');
-  const streamUrl = `${FIREBASE_DATABASE_URL.replace(/\/$/, '')}/parking/slots.json`;
 
   try {
-    firebaseEventSource = new EventSource(streamUrl);
-    firebaseEventSource.addEventListener('put', (event) => {
-      const payload = JSON.parse(event.data);
-      if (payload && payload.data && typeof payload.data === 'object') {
-        if (payload.path === '/') {
+    await signInAnonymously(auth);
+
+    const slotsRef = ref(database, 'parking/slots');
+
+    onValue(
+      slotsRef,
+      (snapshot) => {
+        const data = snapshot.val();
+
+        if (data) {
           firebaseState.parking.slots = {
             ...firebaseState.parking.slots,
-            ...payload.data,
+            ...data
           };
-        } else {
-          const slotKey = payload.path.replace('/', '');
-          if (firebaseState.parking.slots[slotKey]) {
-            firebaseState.parking.slots[slotKey] = payload.data;
+
+          if (sourceLabel) {
+            sourceLabel.textContent = 'Firebase RTDB Connected';
           }
+
+          refreshAllViews();
         }
-        if (sourceLabel) sourceLabel.textContent = 'Firebase RTDB Live Stream';
-        refreshAllViews();
+      },
+      (error) => {
+        console.error('Firebase read error:', error);
       }
-    });
-  } catch (err) {
+    );
+
+  } catch (error) {
+    console.error('Firebase authentication error:', error);
+
+    if (sourceLabel) {
+      sourceLabel.textContent = 'Firebase Connection Failed';
+    }
+  }
+}
+
+ catch (err) {
     console.warn('Firebase RTDB stream unavailable; continuing with sample data.', err);
   }
 }
