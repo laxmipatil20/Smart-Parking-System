@@ -106,6 +106,8 @@ void loop() {
   Serial.println("---");
   
 sendToFirebase(occupied, freeCount);
+
+  Serial.println("---");
   
   lcd.clear();
   lcd.setCursor(0, 0);
