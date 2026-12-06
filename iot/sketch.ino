@@ -29,6 +29,38 @@ long readDistanceCm(int trig, int echo) {
   return duration * 0.034 / 2;
 }
 
+void sendToFirebase(bool occupied[], int freeCount) {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("WiFi disconnected");
+    return;
+  }
+
+  WiFiClientSecure client;
+  client.setInsecure();
+
+  HTTPClient http;
+
+  String url = String(firebaseURL) + "/parking.json";
+
+  http.begin(client, url);
+  http.addHeader("Content-Type", "application/json");
+
+  String data = "{";
+  data += "\"slot1\":\"" + String(occupied[0] ? "OCCUPIED" : "AVAILABLE") + "\",";
+  data += "\"slot2\":\"" + String(occupied[1] ? "OCCUPIED" : "AVAILABLE") + "\",";
+  data += "\"slot3\":\"" + String(occupied[2] ? "OCCUPIED" : "AVAILABLE") + "\",";
+  data += "\"slot4\":\"" + String(occupied[3] ? "OCCUPIED" : "AVAILABLE") + "\",";
+  data += "\"availableCount\":" + String(freeCount);
+  data += "}";
+
+  int response = http.PUT(data);
+
+  Serial.print("Firebase response: ");
+  Serial.println(response);
+
+  http.end();
+}
+
 void setup() {
   Serial.begin(115200);
   WiFi.begin(ssid, password, 6);
