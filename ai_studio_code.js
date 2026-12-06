@@ -390,37 +390,47 @@ function resetSlots() {
 
 // Firebase Realtime Database Listener Preparation
 
-function connectFirebaseRealtimeDatabase() {
+
+async function connectFirebaseRealtimeDatabase() {
   const sourceLabel = document.getElementById('data-source-label');
 
-  const slotsRef = ref(database, 'parking/slots');
+  try {
+    await signInAnonymously(auth);
 
-  onValue(
-    slotsRef,
-    (snapshot) => {
-      const data = snapshot.val();
+    const slotsRef = ref(database, 'parking/slots');
 
-      if (data) {
-        firebaseState.parking.slots = {
-          ...firebaseState.parking.slots,
-          ...data
-        };
+    onValue(
+      slotsRef,
+      (snapshot) => {
+        const data = snapshot.val();
 
-        if (sourceLabel) {
-          sourceLabel.textContent = 'Firebase RTDB Connected';
+        if (data) {
+          firebaseState.parking.slots = {
+            ...firebaseState.parking.slots,
+            ...data
+          };
+
+          if (sourceLabel) {
+            sourceLabel.textContent = 'Firebase RTDB Connected';
+          }
+
+          refreshAllViews();
         }
+      },
+      (error) => {
+        console.error('Firebase read error:', error);
+      }
+    );
 
-        refreshAllViews();
-      }
-    },
-    (error) => {
-      console.error('Firebase connection error:', error);
-      if (sourceLabel) {
-        sourceLabel.textContent = 'Firebase Connection Failed';
-      }
+  } catch (error) {
+    console.error('Firebase authentication error:', error);
+
+    if (sourceLabel) {
+      sourceLabel.textContent = 'Firebase Connection Failed';
     }
-  );
+  }
 }
+
  catch (err) {
     console.warn('Firebase RTDB stream unavailable; continuing with sample data.', err);
   }
