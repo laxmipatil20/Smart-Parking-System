@@ -1,11 +1,14 @@
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 
 LiquidCrystal_I2C lcd(0x27, 16, 2);
 
 const int NUM_SLOTS = 4;
-const int trigPins[NUM_SLOTS] = {5, 18, 19, 23};
-const int echoPins[NUM_SLOTS] = {13, 14, 27, 32};
+const int trigPins[NUM_SLOTS] = {13, 23, 14, 19};
+const int echoPins[NUM_SLOTS] = {5, 32, 18, 27};
 const int ledPins[NUM_SLOTS]  = {4, 16, 17, 25};
 
 const int THRESHOLD_CM = 100;   // below this = occupied
