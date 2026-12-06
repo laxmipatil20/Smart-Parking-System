@@ -1,1 +1,67 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
 
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int NUM_SLOTS = 4;
+const int trigPins[NUM_SLOTS] = {5, 18, 19, 23};
+const int echoPins[NUM_SLOTS] = {13, 14, 27, 32};
+const int ledPins[NUM_SLOTS]  = {4, 16, 17, 25};
+
+const int THRESHOLD_CM = 100;   // below this = occupied
+
+long readDistanceCm(int trig, int echo) {
+  digitalWrite(trig, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trig, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+  long duration = pulseIn(echo, HIGH, 30000); // 30 ms timeout
+  if (duration == 0) return 999;              // no echo = nothing close
+  return duration * 0.034 / 2;
+}
+
+void setup() {
+  Serial.begin(115200);
+  lcd.init();
+  lcd.backlight();
+  for (int i = 0; i < NUM_SLOTS; i++) {
+    pinMode(trigPins[i], OUTPUT);
+    pinMode(echoPins[i], INPUT);
+    pinMode(ledPins[i], OUTPUT);
+  }
+}
+
+void loop() {
+  int freeCount = 0;
+  bool occupied[NUM_SLOTS];
+
+  for (int i = 0; i < NUM_SLOTS; i++) {
+    long d = readDistanceCm(trigPins[i], echoPins[i]);
+    occupied[i] = (d < THRESHOLD_CM);
+    digitalWrite(ledPins[i], occupied[i] ? HIGH : LOW);
+    if (!occupied[i]) freeCount++;
+
+    Serial.print("slot");
+    Serial.print(i + 1);
+    Serial.print(": ");
+    Serial.print(occupied[i] ? "OCCUPIED" : "AVAILABLE");
+    Serial.print(" (");
+    Serial.print(d);
+    Serial.println(" cm)");
+  }
+
+  Serial.print("availableCount: ");
+  Serial.println(freeCount);
+  Serial.println("---");
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Smart Parking");
+  lcd.setCursor(0, 1);
+  lcd.print("Free: ");
+  lcd.print(freeCount);
+  lcd.print("/4");
+
+  delay(1000);
+}
