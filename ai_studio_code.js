@@ -1,3 +1,4 @@
+
 async function connectFirebaseRealtimeDatabase() {
   const sourceLabel = document.getElementById("data-source-label");
 
@@ -6,8 +7,10 @@ async function connectFirebaseRealtimeDatabase() {
       sourceLabel.textContent = "Connecting to Firebase...";
     }
 
+    // Sign in anonymously
     await signInAnonymously(auth);
 
+    // ESP32 sends data directly to /parking
     const parkingRef = ref(database, "parking");
 
     onValue(
@@ -16,6 +19,8 @@ async function connectFirebaseRealtimeDatabase() {
         const data = snapshot.val();
 
         if (!data) {
+          firebaseConnected = false;
+
           if (sourceLabel) {
             sourceLabel.textContent = "Waiting for ESP32 Data";
           }
@@ -23,40 +28,51 @@ async function connectFirebaseRealtimeDatabase() {
         }
 
         const slots = {};
+        let availableCount = 0;
 
+        // Read all four ESP32 sensor statuses
         for (let i = 1; i <= 4; i++) {
           const key = `slot${i}`;
 
-          // Supports both flat and nested Firebase formats.
-          const rawStatus =
-            data[key] ?? data.slots?.[key];
+          const rawStatus = data[key] ?? data.slots?.[key];
 
           let occupied = false;
 
           if (typeof rawStatus === "string") {
-            occupied =
-              rawStatus.trim().toUpperCase() === "OCCUPIED";
+            occupied = rawStatus.trim().toUpperCase() === "OCCUPIED";
           } else if (typeof rawStatus === "boolean") {
             occupied = rawStatus;
-          } else if (
-            rawStatus &&
-            typeof rawStatus === "object"
-          ) {
+          } else if (rawStatus && typeof rawStatus === "object") {
             occupied = rawStatus.occupied === true;
           }
 
-          slots[key] = { occupied };
+          if (!rawStatus) {
+            console.warn(`Missing Firebase status for ${key}`);
+          }
+
+          if (!occupied) {
+            availableCount++;
+          }
+
+          slots[key] = {
+            occupied,
+            distanceCm: Number(data[`distance${i}Cm`] ?? data.slots?.[key]?.distanceCm ?? 0)
+          };
         }
 
-        // Replace all four statuses instead of keeping old values.
+        // Replace old website data with live Firebase data
         firebaseState.parking.slots = slots;
-
         firebaseConnected = true;
 
+        // Update available count if this property exists
+        firebaseState.parking.availableCount =
+          Number(data.availableCount ?? availableCount);
+
         if (sourceLabel) {
-          sourceLabel.textContent = "Firebase RTDB Connected";
+          sourceLabel.textContent = "Firebase RTDB Connected - Live ESP32 Data";
         }
 
+        // Disable demo simulation
         const simBtn = document.getElementById("sim-toggle-btn");
 
         if (simBtn) {
@@ -70,12 +86,16 @@ async function connectFirebaseRealtimeDatabase() {
           resetBtn.disabled = true;
         }
 
+        // Refresh dashboard
         refreshAllViews();
 
         console.log("Live Firebase data:", data);
-        console.log("Website parking slots:", slots);
+        console.log("Updated website slots:", slots);
+        console.log("Available slots:", availableCount);
       },
+
       (error) => {
+        firebaseConnected = false;
         console.error("Firebase read error:", error);
 
         if (sourceLabel) {
@@ -85,6 +105,7 @@ async function connectFirebaseRealtimeDatabase() {
     );
 
   } catch (error) {
+    firebaseConnected = false;
     console.error("Firebase connection error:", error);
 
     if (sourceLabel) {
