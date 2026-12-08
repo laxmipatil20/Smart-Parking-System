@@ -10,7 +10,7 @@ async function connectFirebaseRealtimeDatabase() {
     // Sign in anonymously
     await signInAnonymously(auth);
 
-    // ESP32 sends data directly to /parking
+    // Connect to ESP32 data at /parking
     const parkingRef = ref(database, "parking");
 
     onValue(
@@ -24,63 +24,80 @@ async function connectFirebaseRealtimeDatabase() {
           if (sourceLabel) {
             sourceLabel.textContent = "Waiting for ESP32 Data";
           }
+
           return;
         }
 
         const slots = {};
         let availableCount = 0;
 
-        // Read all four ESP32 sensor statuses
+        // Read the four parking slots
         for (let i = 1; i <= 4; i++) {
           const key = `slot${i}`;
 
-          const rawStatus = data[key] ?? data.slots?.[key];
+          const rawStatus =
+            data[key] ?? data.slots?.[key];
 
-          let occupied = false;
+          let occupied = null;
 
           if (typeof rawStatus === "string") {
-            occupied = rawStatus.trim().toUpperCase() === "OCCUPIED";
+            const status = rawStatus.trim().toUpperCase();
+
+            if (status === "OCCUPIED") {
+              occupied = true;
+            } else if (status === "AVAILABLE") {
+              occupied = false;
+            }
+
           } else if (typeof rawStatus === "boolean") {
             occupied = rawStatus;
-          } else if (rawStatus && typeof rawStatus === "object") {
-            occupied = rawStatus.occupied === true;
+
+          } else if (
+            rawStatus &&
+            typeof rawStatus === "object" &&
+            typeof rawStatus.occupied === "boolean"
+          ) {
+            occupied = rawStatus.occupied;
           }
 
-          if (!rawStatus) {
-            console.warn(`Missing Firebase status for ${key}`);
-          }
-
-          if (!occupied) {
+          if (occupied === false) {
             availableCount++;
           }
 
           slots[key] = {
             occupied,
-            distanceCm: Number(data[`distance${i}Cm`] ?? data.slots?.[key]?.distanceCm ?? 0)
+            distanceCm: Number(
+              data[`distance${i}Cm`] ??
+              data.slots?.[key]?.distanceCm ??
+              0
+            )
           };
         }
 
-        // Replace old website data with live Firebase data
+        // Update website with Firebase data
         firebaseState.parking.slots = slots;
         firebaseConnected = true;
 
-        // Update available count if this property exists
         firebaseState.parking.availableCount =
           Number(data.availableCount ?? availableCount);
 
         if (sourceLabel) {
-          sourceLabel.textContent = "Firebase RTDB Connected - Live ESP32 Data";
+          sourceLabel.textContent =
+            "Firebase RTDB Connected - Live ESP32 Data";
         }
 
-        // Disable demo simulation
-        const simBtn = document.getElementById("sim-toggle-btn");
+        // Disable simulation button
+        const simBtn =
+          document.getElementById("sim-toggle-btn");
 
         if (simBtn) {
           simBtn.disabled = true;
           simBtn.textContent = "Live ESP32 Data Active";
         }
 
-        const resetBtn = document.getElementById("reset-slots-btn");
+        // Disable reset button
+        const resetBtn =
+          document.getElementById("reset-slots-btn");
 
         if (resetBtn) {
           resetBtn.disabled = true;
@@ -90,12 +107,13 @@ async function connectFirebaseRealtimeDatabase() {
         refreshAllViews();
 
         console.log("Live Firebase data:", data);
-        console.log("Updated website slots:", slots);
+        console.log("Website parking slots:", slots);
         console.log("Available slots:", availableCount);
       },
 
       (error) => {
         firebaseConnected = false;
+
         console.error("Firebase read error:", error);
 
         if (sourceLabel) {
@@ -106,6 +124,7 @@ async function connectFirebaseRealtimeDatabase() {
 
   } catch (error) {
     firebaseConnected = false;
+
     console.error("Firebase connection error:", error);
 
     if (sourceLabel) {
