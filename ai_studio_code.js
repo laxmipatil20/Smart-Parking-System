@@ -29,8 +29,8 @@ window.addEventListener('gmp-quota-exceeded', () => {
 // ============================================================================
 // Paste your Firebase Realtime Database URL below (e.g. "https://your-app-default-rtdb.firebaseio.com")
 // to stream live ESP32 slot updates automatically from /parking/slots.
-const FIREBASE_DATABASE_URL = '';
-
+const FIREBASE_DATABASE_URL =
+  'https://smartparking-database-default-rtdb.asia-southeast1.firebasedatabase.app';
 // Sample initial data matching the exact Firebase RTDB schema:
 // parking/slots/slot1..slot4 -> { occupied: boolean }
 const DEFAULT_FIREBASE_STATE = {
@@ -89,6 +89,7 @@ let firebaseState = structuredClone(DEFAULT_FIREBASE_STATE);
 let currentFilter = 'all';
 let simulationInterval = null;
 let firebaseEventSource = null;
+let firebaseConnected = false;
 
 // ============================================================================
 // 3. AI Parking Prediction Demo Dataset (Sample Data Until ML API Connected)
@@ -192,8 +193,7 @@ function getSlotList() {
     return {
       ...meta,
       occupied,
-      distanceCm: occupied ? 28 + Number(meta.number) * 3 : 182 + Number(meta.number) * 4,
-    };
+distanceCm: Number(slotData.distanceCm ?? 0),    };
   });
 }
 
@@ -373,34 +373,117 @@ function resetSlots() {
 }
 
 // Firebase Realtime Database Listener Preparation
+// Firebase Realtime Database Listener
 function connectFirebaseRealtimeDatabase() {
-  if (!FIREBASE_DATABASE_URL) return;
-
   const sourceLabel = document.getElementById('data-source-label');
-  const streamUrl = `${FIREBASE_DATABASE_URL.replace(/\/$/, '')}/parking/slots.json`;
+
+  const streamUrl =
+    `${FIREBASE_DATABASE_URL.replace(/\/$/, '')}/parking.json`;
 
   try {
+    if (sourceLabel) {
+      sourceLabel.textContent = 'Connecting to Firebase...';
+    }
+
     firebaseEventSource = new EventSource(streamUrl);
+
+    firebaseEventSource.addEventListener('open', () => {
+      console.log('Firebase connection opened');
+    });
+
     firebaseEventSource.addEventListener('put', (event) => {
       const payload = JSON.parse(event.data);
-      if (payload && payload.data && typeof payload.data === 'object') {
-        if (payload.path === '/') {
-          firebaseState.parking.slots = {
-            ...firebaseState.parking.slots,
-            ...payload.data,
-          };
-        } else {
-          const slotKey = payload.path.replace('/', '');
+
+      if (!payload || payload.data === undefined) return;
+
+      const updateSlot = (key, rawStatus, distance) => {
+        if (!SLOT_METADATA[key]) return;
+
+        let occupied = null;
+
+        if (typeof rawStatus === 'string') {
+          const status = rawStatus.trim().toUpperCase();
+          if (status === 'OCCUPIED') occupied = true;
+          if (status === 'AVAILABLE') occupied = false;
+        } else if (typeof rawStatus === 'boolean') {
+          occupied = rawStatus;
+        } else if (rawStatus && typeof rawStatus.occupied === 'boolean') {
+          occupied = rawStatus.occupied;
+        }
+
+        if (occupied === null) return;
+
+        firebaseState.parking.slots[key] = {
+          occupied,
+          distanceCm: Number(distance ?? 0)
+        };
+      };
+
+      const applyParkingData = (data) => {
+        if (!data || typeof data !== 'object') return;
+
+        for (let i = 1; i <= 4; i++) {
+          const key = `slot${i}`;
+          updateSlot(key, data[key], data[`distance${i}Cm`]);
+        }
+      };
+
+      if (payload.path === '/') {
+        applyParkingData(payload.data);
+      } else {
+        const key = payload.path.replace(/^\/|\/$/g, '');
+
+        if (/^slot[1-4]$/.test(key)) {
+          const slotNumber = key.replace('slot', '');
+          updateSlot(
+            key,
+            payload.data,
+            firebaseState.parking.slots[key]?.distanceCm
+          );
+        } else if (/^distance[1-4]Cm$/.test(key)) {
+          const slotNumber = key.match(/\d/)[0];
+          const slotKey = `slot${slotNumber}`;
+
           if (firebaseState.parking.slots[slotKey]) {
-            firebaseState.parking.slots[slotKey] = payload.data;
+            firebaseState.parking.slots[slotKey].distanceCm =
+              Number(payload.data);
           }
         }
-        if (sourceLabel) sourceLabel.textContent = 'Firebase RTDB Live Stream';
-        refreshAllViews();
+      }
+
+      if (sourceLabel) {
+        sourceLabel.textContent = 'Firebase RTDB Connected - Live ESP32 Data';
+      }
+
+      const simBtn = document.getElementById('sim-toggle-btn');
+      const resetBtn = document.getElementById('reset-slots-btn');
+
+      if (simBtn) {
+        simBtn.disabled = true;
+        simBtn.textContent = 'Live ESP32 Data Active';
+      }
+
+      if (resetBtn) resetBtn.disabled = true;
+
+      refreshAllViews();
+
+      console.log('Firebase live data:', payload);
+    });
+
+    firebaseEventSource.addEventListener('error', (error) => {
+      console.error('Firebase stream error:', error);
+
+      if (sourceLabel) {
+        sourceLabel.textContent = 'Firebase connection error - Check database rules';
       }
     });
-  } catch (err) {
-    console.warn('Firebase RTDB stream unavailable; continuing with sample data.', err);
+
+  } catch (error) {
+    console.error('Firebase connection failed:', error);
+
+    if (sourceLabel) {
+      sourceLabel.textContent = 'Firebase Connection Failed';
+    }
   }
 }
 
