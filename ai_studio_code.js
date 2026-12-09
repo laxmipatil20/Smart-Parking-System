@@ -328,6 +328,7 @@ function refreshAllViews() {
 }
 
 function toggleSlot(slotKey) {
+  if (firebaseConnected) return;
   if (!firebaseState.parking.slots[slotKey]) return;
   firebaseState.parking.slots[slotKey].occupied = !firebaseState.parking.slots[slotKey].occupied;
   refreshAllViews();
