@@ -3,17 +3,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
 // ================================================
 // ParkSafe AI - 3D Parking Simulator
+// Firebase + Demo + Vehicle Entry / Exit
 // ================================================
-
-// PRESENTATION MODE
-// true  = Local browser demonstration
-// false = Firebase integration
-const DEMO_MODE = true;
 
 const FIREBASE_URL =
   "https://smartparking-database-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 const PARKING_URL = `${FIREBASE_URL}/parking`;
+const COMMAND_URL = `${FIREBASE_URL}/commands/parking`;
 
 const container = document.getElementById("parking-3d-container");
 const vehicleSelect = document.getElementById("vehicle-type");
@@ -31,8 +28,12 @@ const animations = {};
 const parkingSlots = {};
 
 let firebaseReady = false;
-let updatingFromFirebase = false;
 let firebaseStream = null;
+let updatingFromFirebase = false;
+
+// ================================================
+// STATUS
+// ================================================
 
 function setStatus(message) {
   if (statusText) {
@@ -41,11 +42,12 @@ function setStatus(message) {
 }
 
 // ================================================
-// INITIAL CHECK
+// CHECK CONTAINER
 // ================================================
 
 if (!container) {
   console.error("3D parking container not found.");
+  setStatus("3D parking container not found.");
 } else {
 
   // ==============================================
@@ -68,48 +70,41 @@ if (!container) {
   camera.position.set(0, 13, 15);
   camera.lookAt(0, 0, 0);
 
-  let renderer;
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: false
+  });
 
-  try {
-    renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false
-    });
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, 2)
+  );
 
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, 2)
-    );
+  renderer.setSize(width, height);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    renderer.setSize(width, height);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-    container.appendChild(renderer.domElement);
-
-  } catch (error) {
-    console.error("3D renderer initialization failed:", error);
-    setStatus("Your browser could not initialize the 3D parking view.");
-    throw error;
-  }
+  container.appendChild(renderer.domElement);
 
   // ==============================================
   // LIGHTING
   // ==============================================
 
-  const ambientLight = new THREE.HemisphereLight(
+  scene.add(
+    new THREE.HemisphereLight(
+      0xffffff,
+      0x667788,
+      2
+    )
+  );
+
+  const sunlight = new THREE.DirectionalLight(
     0xffffff,
-    0x667788,
     2
   );
 
-  scene.add(ambientLight);
-
-  const sunlight = new THREE.DirectionalLight(0xffffff, 2);
-
   sunlight.position.set(-5, 12, 8);
   sunlight.castShadow = true;
-
   scene.add(sunlight);
 
   // ==============================================
@@ -145,21 +140,21 @@ if (!container) {
   };
 
   // ==============================================
-  // 3D OBJECT CREATION
+  // BOX CREATION
   // ==============================================
 
   function addBox(
     name,
-    width,
-    height,
-    depth,
+    w,
+    h,
+    d,
     material,
     x,
     y,
     z
   ) {
     const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(width, height, depth),
+      new THREE.BoxGeometry(w, h, d),
       material
     );
 
@@ -169,12 +164,11 @@ if (!container) {
     mesh.receiveShadow = true;
 
     scene.add(mesh);
-
     return mesh;
   }
 
   // ==============================================
-  // PARKING FLOOR AND ROAD
+  // PARKING FLOOR
   // ==============================================
 
   addBox(
@@ -199,8 +193,6 @@ if (!container) {
     5.2
   );
 
-  // Road markings
-
   for (let i = 0; i < 5; i++) {
     addBox(
       "road-marking",
@@ -213,8 +205,6 @@ if (!container) {
       3.5 + i * 0.9
     );
   }
-
-  // Parking boundaries
 
   addBox(
     "left-boundary",
@@ -243,7 +233,6 @@ if (!container) {
   // ==============================================
 
   slotKeys.forEach((key, index) => {
-
     const x = slotPositions[index];
 
     const outline = new THREE.Mesh(
@@ -252,13 +241,9 @@ if (!container) {
     );
 
     outline.position.set(x, 0.03, -1.1);
-
     scene.add(outline);
 
-    // Side parking lines
-
     [-1.3, 1.3].forEach((offset) => {
-
       const line = new THREE.Mesh(
         new THREE.BoxGeometry(0.07, 0.04, 4),
         materials.white
@@ -273,15 +258,12 @@ if (!container) {
       scene.add(line);
     });
 
-    // Back parking line
-
     const backLine = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 0.04, 0.07),
       materials.white
     );
 
     backLine.position.set(x, 0.05, -3.1);
-
     scene.add(backLine);
 
     parkingSlots[key] = {
@@ -296,7 +278,6 @@ if (!container) {
   // ==============================================
 
   function createCar() {
-
     const car = new THREE.Group();
 
     const bodyMaterial = new THREE.MeshStandardMaterial({
@@ -312,7 +293,6 @@ if (!container) {
 
     body.position.y = 0.55;
     body.castShadow = true;
-
     car.add(body);
 
     const cabin = new THREE.Mesh(
@@ -321,19 +301,14 @@ if (!container) {
     );
 
     cabin.position.set(0, 0.98, -0.12);
-
     car.add(cabin);
-
-    // Wheels
 
     const wheelMaterial = new THREE.MeshStandardMaterial({
       color: "#20252b"
     });
 
     [-0.58, 0.58].forEach((x) => {
-
       [-0.68, 0.68].forEach((z) => {
-
         const wheel = new THREE.Mesh(
           new THREE.CylinderGeometry(
             0.23,
@@ -346,7 +321,6 @@ if (!container) {
 
         wheel.rotation.z = Math.PI / 2;
         wheel.position.set(x, 0.32, z);
-
         car.add(wheel);
       });
     });
@@ -359,7 +333,6 @@ if (!container) {
   // ==============================================
 
   function createBike() {
-
     const bike = new THREE.Group();
 
     const darkMaterial = new THREE.MeshStandardMaterial({
@@ -371,10 +344,7 @@ if (!container) {
       metalness: 0.2
     });
 
-    // Wheels
-
     [-0.55, 0.55].forEach((z) => {
-
       const wheel = new THREE.Mesh(
         new THREE.TorusGeometry(
           0.28,
@@ -387,11 +357,8 @@ if (!container) {
 
       wheel.rotation.y = Math.PI / 2;
       wheel.position.set(0, 0.34, z);
-
       bike.add(wheel);
     });
-
-    // Main frame
 
     const frame = new THREE.Mesh(
       new THREE.BoxGeometry(0.35, 0.32, 0.85),
@@ -399,10 +366,7 @@ if (!container) {
     );
 
     frame.position.set(0, 0.75, 0);
-
     bike.add(frame);
-
-    // Seat
 
     const seat = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.12, 0.4),
@@ -410,10 +374,7 @@ if (!container) {
     );
 
     seat.position.set(0, 1, -0.18);
-
     bike.add(seat);
-
-    // Handle
 
     const handle = new THREE.Mesh(
       new THREE.BoxGeometry(0.8, 0.07, 0.08),
@@ -421,10 +382,19 @@ if (!container) {
     );
 
     handle.position.set(0, 0.95, 0.55);
-
     bike.add(handle);
 
     return bike;
+  }
+
+  // ==============================================
+  // VEHICLE CREATION
+  // ==============================================
+
+  function createVehicle(type) {
+    return String(type).toUpperCase() === "BIKE"
+      ? createBike()
+      : createCar();
   }
 
   // ==============================================
@@ -432,9 +402,7 @@ if (!container) {
   // ==============================================
 
   function updateSlotDisplay() {
-
     slotKeys.forEach((key) => {
-
       const occupied = Boolean(parkedVehicles[key]);
 
       parkingSlots[key].outline.material = occupied
@@ -443,40 +411,27 @@ if (!container) {
     });
 
     if (slotsDisplay) {
-
       slotsDisplay.innerHTML = slotKeys.map((key, index) => {
-
         const occupied = Boolean(parkedVehicles[key]);
 
         return `
-          <div class="parking-3d-slot ${occupied ? "occupied" : "available"}">
+          <div class="parking-3d-slot ${
+            occupied ? "occupied" : "available"
+          }">
             <strong>Parking 0${index + 1}</strong>
             <span>${occupied ? "OCCUPIED" : "AVAILABLE"}</span>
           </div>
         `;
-
       }).join("");
     }
 
+    // Keep every slot selectable.
+    // Remove operation must allow occupied slots.
+
     if (slotSelect) {
-
       Array.from(slotSelect.options).forEach((option) => {
-
-        option.disabled = Boolean(
-          parkedVehicles[option.value]
-        );
+        option.disabled = false;
       });
-
-      const firstAvailable = slotKeys.find(
-        (key) => !parkedVehicles[key]
-      );
-
-      if (
-        firstAvailable &&
-        parkedVehicles[slotSelect.value]
-      ) {
-        slotSelect.value = firstAvailable;
-      }
     }
   }
 
@@ -490,12 +445,10 @@ if (!container) {
     endZ,
     onComplete
   ) {
-
     const duration = 2200;
     const startTime = performance.now();
 
     function move(now) {
-
       const progress = Math.min(
         (now - startTime) / duration,
         1
@@ -508,11 +461,8 @@ if (!container) {
         startZ + (endZ - startZ) * smooth;
 
       if (progress < 1) {
-
         requestAnimationFrame(move);
-
       } else if (onComplete) {
-
         onComplete();
       }
     }
@@ -521,12 +471,11 @@ if (!container) {
   }
 
   // ==============================================
-  // FIREBASE FUNCTIONS
+  // FIREBASE HELPERS
   // ==============================================
 
   function isOccupied(value) {
-
-    if (typeof value === "object" && value !== null) {
+    if (value && typeof value === "object") {
       value = value.status ?? value.occupied ?? value;
     }
 
@@ -540,16 +489,26 @@ if (!container) {
     );
   }
 
-  function applyFirebaseSlot(key, value) {
+  function getVehicleType(value) {
+    if (value && typeof value === "object") {
+      return String(value.vehicleType || "CAR").toUpperCase();
+    }
 
+    return "CAR";
+  }
+
+  // ==============================================
+  // APPLY FIREBASE SLOT
+  // ==============================================
+
+  function applyFirebaseSlot(key, value) {
     if (!parkingSlots[key]) return;
 
     const occupied = isOccupied(value);
     const existingVehicle = parkedVehicles[key];
 
     if (occupied && !existingVehicle) {
-
-      const vehicle = createCar();
+      const vehicle = createVehicle(getVehicleType(value));
 
       vehicle.position.set(
         parkingSlots[key].x,
@@ -562,7 +521,6 @@ if (!container) {
     }
 
     if (!occupied && existingVehicle) {
-
       scene.remove(existingVehicle);
 
       delete parkedVehicles[key];
@@ -571,12 +529,7 @@ if (!container) {
   }
 
   function applyFirebaseParking(data) {
-
     updatingFromFirebase = true;
-
-    // Supports both:
-    // /parking/slot1
-    // /parking/slots/slot1
 
     const slots = data?.slots || data || {};
 
@@ -585,20 +538,23 @@ if (!container) {
     });
 
     updateSlotDisplay();
-
     updatingFromFirebase = false;
   }
 
+  // ==============================================
+  // LOAD FIREBASE
+  // ==============================================
+
   async function loadFirebaseParking() {
-
     try {
-
       const response = await fetch(
         `${PARKING_URL}.json`
       );
 
       if (!response.ok) {
-        throw new Error("Firebase read failed");
+        throw new Error(
+          `Firebase read failed: ${response.status}`
+        );
       }
 
       const data = await response.json();
@@ -607,20 +563,24 @@ if (!container) {
 
       firebaseReady = true;
 
-      setStatus("Connected to Firebase. Parking data loaded.");
+      setStatus(
+        "Connected to Firebase. Parking data loaded."
+      );
 
     } catch (error) {
-
       console.error("Firebase loading error:", error);
 
       setStatus(
-        "Firebase connection failed. Check database access."
+        "Firebase connection failed. Check database rules."
       );
     }
   }
 
-  function listenToFirebase() {
+  // ==============================================
+  // FIREBASE REALTIME LISTENER
+  // ==============================================
 
+  function listenToFirebase() {
     if (firebaseStream) {
       firebaseStream.close();
     }
@@ -630,9 +590,7 @@ if (!container) {
     );
 
     firebaseStream.addEventListener("put", (event) => {
-
       try {
-
         const payload = JSON.parse(event.data);
 
         if (!payload) return;
@@ -641,11 +599,8 @@ if (!container) {
         const data = payload.data;
 
         if (path === "/") {
-
           applyFirebaseParking(data || {});
-
         } else {
-
           const match = path.match(
             /^\/(?:slots\/)?(slot[1-4])$/
           );
@@ -654,7 +609,6 @@ if (!container) {
             updatingFromFirebase = true;
 
             applyFirebaseSlot(match[1], data);
-
             updateSlotDisplay();
 
             updatingFromFirebase = false;
@@ -664,7 +618,6 @@ if (!container) {
         firebaseReady = true;
 
       } catch (error) {
-
         console.error(
           "Firebase stream parsing error:",
           error
@@ -673,32 +626,29 @@ if (!container) {
     });
 
     firebaseStream.onerror = () => {
-
-      console.error(
-        "3D simulator Firebase stream disconnected."
+      setStatus(
+        "Firebase realtime connection interrupted. Reconnecting..."
       );
     };
   }
 
-  async function updateFirebaseSlot(key, occupied) {
+  // ==============================================
+  // WRITE PARKING DATA
+  // ==============================================
 
-    // Local presentation mode: no database write.
-
-    if (DEMO_MODE) {
-      return true;
-    }
-
+  async function updateFirebaseSlot(
+    key,
+    occupied,
+    vehicleType
+  ) {
     if (!firebaseReady || updatingFromFirebase) {
-
       setStatus("Waiting for Firebase connection...");
-
       return false;
     }
 
     try {
-
       const response = await fetch(
-        `${PARKING_URL}/slots/${key}.json`,
+        `${PARKING_URL}/${key}.json`,
         {
           method: "PUT",
 
@@ -709,22 +659,22 @@ if (!container) {
           body: JSON.stringify({
             status: occupied ? "OCCUPIED" : "AVAILABLE",
             occupied,
-            vehicleType: occupied
-              ? vehicleSelect.value
-              : null,
-            updatedAt: new Date().toISOString()
+            vehicleType: occupied ? vehicleType : null,
+            updatedAt: new Date().toISOString(),
+            source: "website"
           })
         }
       );
 
       if (!response.ok) {
-        throw new Error("Firebase update was rejected");
+        throw new Error(
+          `Firebase write failed: ${response.status}`
+        );
       }
 
       return true;
 
     } catch (error) {
-
       console.error("Firebase update error:", error);
 
       setStatus(
@@ -736,43 +686,92 @@ if (!container) {
   }
 
   // ==============================================
+  // SEND ESP32 COMMAND
+  // ==============================================
+
+  async function sendESP32Command(
+    key,
+    action,
+    vehicleType
+  ) {
+    try {
+      const response = await fetch(
+        `${COMMAND_URL}.json`,
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            slot: key,
+            action,
+            vehicleType,
+            source: "website-demo",
+            timestamp: new Date().toISOString(),
+            processed: false
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Command could not be sent.");
+      }
+
+      return true;
+
+    } catch (error) {
+      console.error("ESP32 command error:", error);
+
+      setStatus(
+        "Parking updated, but ESP32 command failed."
+      );
+
+      return false;
+    }
+  }
+
+  // ==============================================
   // PARK VEHICLE
   // ==============================================
 
   if (parkButton) {
-
     parkButton.addEventListener("click", async () => {
+      const slotKey = slotSelect?.value;
+      const vehicleType = vehicleSelect?.value || "CAR";
 
-      if (!firebaseReady && !DEMO_MODE) {
-
-        setStatus("Please wait for Firebase connection.");
-
-        return;
-      }
-
-      const slotKey = slotSelect.value;
-      const vehicleType = vehicleSelect.value;
       const slot = parkingSlots[slotKey];
 
       if (!slot) return;
 
       if (parkedVehicles[slotKey]) {
+        setStatus(
+          "This parking slot is already occupied."
+        );
+        return;
+      }
 
-        setStatus("This parking slot is already occupied.");
-
+      if (!firebaseReady) {
+        setStatus("Please wait for Firebase connection.");
         return;
       }
 
       const updated = await updateFirebaseSlot(
         slotKey,
-        true
+        true,
+        vehicleType
       );
 
       if (!updated) return;
 
-      const vehicle = vehicleType === "BIKE"
-        ? createBike()
-        : createCar();
+      await sendESP32Command(
+        slotKey,
+        "ENTRY",
+        vehicleType
+      );
+
+      const vehicle = createVehicle(vehicleType);
 
       vehicle.position.set(slot.x, 0, 7);
 
@@ -792,7 +791,6 @@ if (!container) {
         7,
         slot.z,
         () => {
-
           animations[slotKey] = false;
 
           setStatus(
@@ -808,43 +806,42 @@ if (!container) {
   // ==============================================
 
   if (removeButton) {
-
     removeButton.addEventListener("click", async () => {
-
-      if (!firebaseReady && !DEMO_MODE) {
-
-        setStatus("Please wait for Firebase connection.");
-
-        return;
-      }
-
-      const slotKey = slotSelect.value;
+      const slotKey = slotSelect?.value;
       const vehicle = parkedVehicles[slotKey];
 
       if (!vehicle) {
-
         setStatus(
           "There is no vehicle in this parking slot."
         );
-
         return;
       }
 
       if (animations[slotKey]) {
-
         setStatus(
           "Please wait for vehicle movement to finish."
         );
+        return;
+      }
 
+      if (!firebaseReady) {
+        setStatus("Please wait for Firebase connection.");
         return;
       }
 
       const updated = await updateFirebaseSlot(
         slotKey,
-        false
+        false,
+        null
       );
 
       if (!updated) return;
+
+      await sendESP32Command(
+        slotKey,
+        "EXIT",
+        null
+      );
 
       animations[slotKey] = true;
 
@@ -857,7 +854,6 @@ if (!container) {
         vehicle.position.z,
         7,
         () => {
-
           scene.remove(vehicle);
 
           delete parkedVehicles[slotKey];
@@ -878,14 +874,12 @@ if (!container) {
   // ==============================================
 
   function resizeScene() {
-
     const newWidth = container.clientWidth;
     const newHeight = container.clientHeight;
 
     if (!newWidth || !newHeight) return;
 
     camera.aspect = newWidth / newHeight;
-
     camera.updateProjectionMatrix();
 
     renderer.setSize(newWidth, newHeight);
@@ -900,27 +894,26 @@ if (!container) {
   updateSlotDisplay();
 
   function render() {
-
     requestAnimationFrame(render);
-
     renderer.render(scene, camera);
   }
 
   render();
 
-  // In presentation mode, do not load Firebase.
-  // This prevents database data from replacing the demo.
-
-  if (!DEMO_MODE) {
-
-    loadFirebaseParking().then(() => {
+  loadFirebaseParking().then(() => {
+    if (firebaseReady) {
       listenToFirebase();
-    });
 
-  } else {
+      setStatus(
+        "Firebase Connected. Select a vehicle and parking slot."
+      );
+    }
+  });
 
-    setStatus(
-      "Presentation Demo Ready. Select a vehicle and parking slot."
-    );
-  }
+  // Cleanup connection when page is closed
+  window.addEventListener("beforeunload", () => {
+    if (firebaseStream) {
+      firebaseStream.close();
+    }
+  });
 }
