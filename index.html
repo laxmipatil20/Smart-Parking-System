@@ -17,6 +17,8 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <!-- Fonts: Plus Jakarta Sans (Display), DM Sans (Body), JetBrains Mono (Metrics) -->
+   <link rel="manifest" href="./manifest.json">
+   <meta name="theme-color" content="#1769aa"> 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -832,5 +834,14 @@
     <!-- External Vanilla JavaScript -->
 <script type="module" src="./ai_studio_code.js"></script>
     <script type="module" src="./parking3d.js"></script>
+    <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js")
+        .then(() => console.log("ParkSafe service worker registered"))
+        .catch(error => console.error("Service worker error:", error));
+    });
+  }
+</script>
   </body>
 </html>
