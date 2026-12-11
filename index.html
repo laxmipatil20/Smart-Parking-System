@@ -251,6 +251,63 @@
         </div>
       </section>
 
+<!-- 3D Parking Simulator -->
+<section id="simulator" class="section section-deep">
+  <div class="container">
+
+    <div class="section-header-row">
+      <div>
+        <p class="section-kicker">SMART PARKING EXPERIENCE</p>
+        <h2 class="section-title">3D Parking Simulator</h2>
+        <p class="section-subtitle">
+          Select your vehicle and experience easy parking
+          with our interactive 3D parking system.
+        </p>
+      </div>
+    </div>
+
+    <div class="simulator-panel">
+
+      <div class="simulator-controls">
+        <div>
+          <label for="vehicle-type">Choose Vehicle</label>
+          <select id="vehicle-type">
+            <option value="CAR">Car</option>
+            <option value="BIKE">Bike</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sim-slot">Choose Parking Slot</label>
+          <select id="sim-slot">
+            <option value="slot1">Parking 01</option>
+            <option value="slot2">Parking 02</option>
+            <option value="slot3">Parking 03</option>
+            <option value="slot4">Parking 04</option>
+          </select>
+        </div>
+
+        <button id="park-vehicle-btn" class="btn btn-primary">
+          Park Vehicle
+        </button>
+
+        <button id="remove-vehicle-btn" class="btn btn-glass">
+          Remove Vehicle
+        </button>
+      </div>
+
+      <div id="parking-3d-container"></div>
+
+      <p id="parking-3d-status">
+        Select a vehicle and an available parking slot.
+      </p>
+
+      <div id="parking-3d-slots"></div>
+
+    </div>
+  </div>
+</section>
+
       <!-- 4. Parking Location (Find Parking) -->
       <section id="find-parking" class="section section-deep">
         <div class="container">
