@@ -27,6 +27,8 @@ const animations = {};
 const parkingSlots = {};
 
 let firebaseReady = false;
+const DEMO_MODE = true;
+const DEMO_MODE = true;
 let updatingFromFirebase = false;
 
 function setStatus(message) {
@@ -147,6 +149,11 @@ function applyFirebaseSlot(key, value) {
 
 // Update Firebase when a user parks or removes a vehicle.
 async function updateFirebaseSlot(key, occupied) {
+
+  if (DEMO_MODE) {
+    return true;
+  }
+
   if (!firebaseReady || updatingFromFirebase) {
     setStatus("Waiting for Firebase connection...");
     return false;
@@ -478,8 +485,7 @@ if (!container) {
 
   if (parkButton) {
     parkButton.addEventListener("click", async () => {
-      if (!firebaseReady) {
-        setStatus("Please wait for Firebase connection.");
+if (!firebaseReady && !DEMO_MODE) {        setStatus("Please wait for Firebase connection.");
         return;
       }
 
@@ -529,8 +535,8 @@ if (!container) {
 
   if (removeButton) {
     removeButton.addEventListener("click", async () => {
-      if (!firebaseReady) {
-        setStatus("Please wait for Firebase connection.");
+if (!firebaseReady && !DEMO_MODE) {
+  setStatus("Please wait for Firebase connection.");
         return;
       }
 
