@@ -256,6 +256,73 @@ if (!container) {
     return bike;
   }
 
+  // =======================================
+  // Firebase Realtime Database Connection
+  // =======================================
+
+  const FIREBASE_DATABASE_URL =
+    "https://smartparking-database-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+  let firebaseParkingData = {};
+
+  function syncSimulatorFromFirebase(data) {
+    if (!data || typeof data !== "object") return;
+
+    firebaseParkingData = { ...firebaseParkingData, ...data };
+
+    slotKeys.forEach((key) => {
+      const occupied =
+        String(firebaseParkingData[key] || "AVAILABLE").toUpperCase() === "OCCUPIED";
+
+      if (occupied && !parkedVehicles[key]) {
+        const vehicle = createCar();
+        vehicle.position.set(
+          parkingSlots[key].x,
+          0,
+          parkingSlots[key].z
+        );
+        scene.add(vehicle);
+        parkedVehicles[key] = vehicle;
+      }
+
+      if (!occupied && parkedVehicles[key]) {
+        scene.remove(parkedVehicles[key]);
+        delete parkedVehicles[key];
+      }
+    });
+
+    updateSlotDisplay();
+  }
+
+  const firebaseStream = new EventSource(
+    `${FIREBASE_DATABASE_URL}/parking.json`
+  );
+
+  firebaseStream.addEventListener("put", (event) => {
+    try {
+      const payload = JSON.parse(event.data);
+
+      if (payload.path === "/") {
+        syncSimulatorFromFirebase(payload.data);
+      } else {
+        const match = payload.path.match(/^\/(slot[1-4])$/);
+
+        if (match) {
+          syncSimulatorFromFirebase({
+            [match[1]]: payload.data
+          });
+        }
+      }
+    } catch (error) {
+      console.error("3D Firebase sync error:", error);
+    }
+  });
+
+  firebaseStream.onerror = (error) => {
+    console.error("3D Firebase connection error:", error);
+    statusText.textContent = "Firebase connection error.";
+  };
+
   // Update slot colours
   function updateSlotDisplay() {
     slotKeys.forEach((key) => {
