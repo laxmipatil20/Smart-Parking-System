@@ -241,31 +241,49 @@ if (!container) {
     }
   }
 
-  function listenToFirebase() {
-    if (firebaseStream) firebaseStream.close();
-    firebaseStream = new EventSource(`${PARKING_URL}.json`);
-    firebaseStream.addEventListener("put", event => {
-      try {
-        const payload = JSON.parse(event.data);
-        const path = payload.path || "/";
-        const data = payload.data;
-        if (path === "/") {
-          applyFirebaseParking(data || {});
-        } else {
-          const match = path.match(/^\/(?:slots\/)?(slot[1-4])$/);
-          if (match) applyFirebaseSlot(match[1], data);
-          else if (path.startsWith("/slots/")) {
-            const key = path.split("/")[2];
-            if (slotKeys.includes(key)) applyFirebaseSlot(key, data);
-          }
-        }
-        firebaseReady = true;
-      } catch (error) {
-        console.error("Firebase stream parsing error:", error);
-      }
-    });
-    firebaseStream.onerror = () => setStatus("Firebase realtime connection interrupted. Reconnecting...");
+
+function listenToFirebase() {
+  if (firebaseStream) {
+    firebaseStream.close();
   }
+
+  firebaseStream = new EventSource(`${PARKING_URL}.json`);
+
+  // Read the latest complete parking data from Firebase
+  async function syncLatestParking() {
+    try {
+      const response = await fetch(`${PARKING_URL}.json`);
+
+      if (!response.ok) {
+        throw new Error(`Firebase read failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      applyFirebaseParking(data || {});
+
+      firebaseReady = true;
+      setStatus("Live Firebase connected. Parking status updated.");
+
+    } catch (error) {
+      console.error("Live Firebase sync error:", error);
+      setStatus("Unable to refresh live parking data.");
+    }
+  }
+
+  // Firebase can send either PUT or PATCH events.
+  firebaseStream.addEventListener("put", syncLatestParking);
+  firebaseStream.addEventListener("patch", syncLatestParking);
+
+  firebaseStream.onopen = () => {
+    setStatus("Live Firebase connection active.");
+  };
+
+  firebaseStream.onerror = () => {
+    setStatus("Reconnecting to Firebase live updates...");
+  };
+}
+
 
   async function sendESP32Command(key, action, vehicleType) {
     try {
