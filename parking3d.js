@@ -29,6 +29,7 @@ const parkingSlots = {};
 let firebaseReady = false;
 const DEMO_MODE = true;
 const DEMO_MODE = true;
+const DEMO_MODE = true;
 let updatingFromFirebase = false;
 
 function setStatus(message) {
