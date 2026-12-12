@@ -17,6 +17,17 @@ const removeButton = document.getElementById("remove-vehicle-btn");
 const statusText = document.getElementById("parking-3d-status");
 const slotsDisplay = document.getElementById("parking-3d-slots");
 
+console.log("[ParkSafe] parking3d.js loaded");
+console.log("[ParkSafe] Required elements:", {
+  container: !!container,
+  vehicleSelect: !!vehicleSelect,
+  slotSelect: !!slotSelect,
+  parkButton: !!parkButton,
+  removeButton: !!removeButton,
+  statusText: !!statusText,
+  slotsDisplay: !!slotsDisplay
+});
+
 const slotKeys = ["slot1", "slot2", "slot3", "slot4"];
 const slotPositions = [-4.5, -1.5, 1.5, 4.5];
 const parkedVehicles = {};
@@ -237,7 +248,7 @@ if (!container) {
       setStatus("Firebase connected. Waiting for ESP32 parking updates.");
     } catch (error) {
       console.error("Firebase loading error:", error);
-      setStatus("Firebase read failed. Check database rules and connection.");
+      setStatus(`Firebase read failed: ${error.message}. Check URL and database rules.`);
     }
   }
 
@@ -299,17 +310,26 @@ function listenToFirebase() {
           processed: false
         })
       });
-      if (!response.ok) throw new Error(`Command write failed: ${response.status}`);
+      const responseText = await response.text();
+      if (!response.ok) throw new Error(`Command write failed: HTTP ${response.status} ${responseText}`);
+      console.log("[ParkSafe] Firebase command created:", responseText);
+      setStatus(`Command saved to Firebase for ${key.toUpperCase()}. Waiting for ESP32...`);
       return true;
     } catch (error) {
-      console.error("ESP32 command error:", error);
-      setStatus("Could not send command to Firebase. Check database write rules.");
+      console.error("[ParkSafe] ESP32 command error:", error);
+      setStatus(`Firebase command failed: ${error.message}`);
       return false;
     }
   }
 
+  if (!parkButton) console.error('[ParkSafe] Missing HTML element: #park-vehicle-btn');
+  if (!removeButton) console.error('[ParkSafe] Missing HTML element: #remove-vehicle-btn');
+  if (!vehicleSelect) console.error('[ParkSafe] Missing HTML element: #vehicle-type');
+  if (!slotSelect) console.error('[ParkSafe] Missing HTML element: #sim-slot');
+
   if (parkButton) {
     parkButton.addEventListener("click", async () => {
+      console.log('[ParkSafe] Park button clicked');
       const key = slotSelect?.value;
       const type = String(vehicleSelect?.value || "CAR").toUpperCase();
       const slot = parkingSlots[key];
